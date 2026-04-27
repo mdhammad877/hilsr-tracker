@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GRIND PROTOCOL — Exam War Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  :root{
+    --bg:#080B14;--surface:#0F172A;--surface2:#1E293B;
+    --border:#1E293B;--text:#E2E8F0;--muted:#475569;--dim:#334155;
+    --gold:#F59E0B;--red:#EF4444;--green:#10B981;
+  }
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:'Share Tech Mono',monospace;
+    min-height:100vh;overflow-x:hidden;
+  }
+  .grid-bg{
+    position:fixed;inset:0;
+    background-image:
+      linear-gradient(rgba(30,41,59,.25) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(30,41,59,.25) 1px,transparent 1px);
+    background-size:40px 40px;pointer-events:none;z-index:0;
+  }
+  .wrap{position:relative;z-index:1;max-width:700px;margin:0 auto;padding:20px 16px 80px;}
+
+  /* HEADER */
+  .badge{
+    display:inline-block;background:var(--surface);
+    border:1px solid var(--gold);color:var(--gold);
+    font-size:9px;letter-spacing:3px;padding:4px 12px;
+    margin-bottom:14px;font-weight:700;
+  }
+  .title{
+    font-family:'Oswald',sans-serif;
+    font-size:clamp(34px,10vw,56px);font-weight:900;
+    letter-spacing:4px;color:#F8FAFC;line-height:1;
+    text-shadow:0 0 40px rgba(245,158,11,.35);margin-bottom:4px;
+  }
+  .subtitle{font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:24px;}
+
+  /* QUOTE */
+  .quote-box{
+    background:linear-gradient(135deg,#0F172A,#1E293B);
+    border:1px solid rgba(245,158,11,.25);border-left:3px solid var(--gold);
+    padding:14px 18px;margin-bottom:20px;
+    font-size:13px;color:#FCD34D;font-style:italic;line-height:1.6;
+    min-height:58px;transition:opacity .4s;
+  }
+
+  /* RANK */
+  .rank-card{
+    background:var(--surface);border:1px solid var(--rank-color,var(--gold));
+    padding:16px 18px;margin-bottom:20px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .rank-icon{font-size:38px;}
+  .rank-info{flex:1;}
+  .rank-label{font-size:9px;letter-spacing:3px;color:var(--muted);margin-bottom:3px;}
+  .rank-name{font-family:'Oswald',sans-serif;font-size:26px;font-weight:900;letter-spacing:3px;color:var(--rank-color,var(--gold));}
+  .rank-stat{font-size:10px;color:#94A3B8;margin-top:3px;}
+  .rank-pct{text-align:right;}
+  .rank-pct-num{font-family:'Oswald',sans-serif;font-size:36px;font-weight:900;color:var(--rank-color,var(--gold));}
+  .rank-pct-lbl{font-size:9px;color:var(--muted);letter-spacing:1px;}
+
+  /* PROGRESS */
+  .prog-wrap{margin-bottom:20px;}
+  .prog-labels{display:flex;justify-content:space-between;font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:8px;}
+  .prog-track{height:8px;background:var(--surface2);border:1px solid var(--dim);overflow:hidden;}
+  .prog-fill{height:100%;background:linear-gradient(90deg,var(--rank-color,var(--gold)),#FCD34D);transition:width .6s;box-shadow:0 0 14px var(--rank-color,var(--gold));}
+
+  /* COUNTDOWN */
+  .countdown{
+    background:var(--surface);border:1px solid rgba(239,68,68,.35);
+    padding:14px 18px;margin-bottom:24px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .cd-label{font-size:9px;letter-spacing:2px;color:var(--muted);}
+  .cd-name{font-size:13px;color:#F8FAFC;font-weight:700;margin-top:2px;}
+  .cd-date{font-size:9px;color:var(--muted);margin-top:2px;}
+  .cd-nums{display:flex;gap:14px;margin-left:auto;}
+  .cd-block{text-align:center;}
+  .cd-num{font-family:'Oswald',sans-serif;font-size:28px;font-weight:900;color:var(--red);line-height:1;}
+  .cd-unit{font-size:9px;color:var(--muted);letter-spacing:1px;}
+
+  /* SECTION TITLE */
+  .sec-title{font-size:9px;letter-spacing:3px;color:var(--muted);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+
+  /* EXAM CARD */
+  .exam-card{background:var(--bg);border:1px solid var(--border);margin-bottom:10px;transition:border .2s;}
+  .exam-card.open{border-color:var(--exam-color);}
+  .exam-header{padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;}
+  .exam-emoji{font-size:24px;min-width:32px;}
+  .exam-meta{flex:1;min-width:0;}
+  .exam-code{font-size:9px;letter-spacing:2px;color:var(--exam-color);margin-bottom:3px;}
+  .exam-name{font-size:13px;font-weight:700;color:#F1F5F9;line-height:1.3;}
+  .exam-tagline{font-size:10px;color:var(--muted);font-style:italic;margin-top:2px;}
+  .exam-right{text-align:right;min-width:54px;}
+  .exam-pct{font-family:'Oswald',sans-serif;font-size:22px;font-weight:900;color:var(--exam-color);}
+  .exam-daysleft{font-size:9px;color:var(--muted);margin-top:2px;}
+  .exam-arrow{font-size:12px;color:var(--muted);margin-top:4px;}
+  .exam-bar{height:3px;background:var(--surface2);}
+  .exam-fill{height:100%;background:var(--exam-color);box-shadow:0 0 8px var(--exam-color);transition:width .4s;}
+
+  /* UNITS */
+  .units-wrap{padding:0 16px 16px;border-top:1px solid var(--border);display:none;}
+  .exam-card.open .units-wrap{display:block;}
+  .unit-block{margin-top:16px;}
+  .unit-name{font-size:9px;letter-spacing:1px;color:var(--muted);margin-bottom:8px;font-weight:700;text-transform:uppercase;}
+  .topic-row{
+    display:flex;align-items:flex-start;gap:10px;
+    padding:8px 0;border-bottom:1px solid rgba(15,23,42,.8);
+    cursor:pointer;
+  }
+  .topic-row:hover .topic-text{color:#F8FAFC;}
+  .cb{
+    width:14px;height:14px;min-width:14px;
+    border:1px solid var(--dim);background:transparent;
+    display:flex;align-items:center;justify-content:center;
+    font-size:10px;color:#000;font-weight:900;margin-top:2px;
+    transition:all .2s;flex-shrink:0;
+  }
+  .cb.done{background:var(--exam-color);border-color:var(--exam-color);}
+  .topic-text{font-size:12px;color:#CBD5E1;line-height:1.5;transition:all .2s;}
+  .topic-text.done{color:var(--muted);text-decoration:line-through;}
+
+  /* TOAST */
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--surface2);border:1px solid var(--green);
+    color:var(--green);padding:10px 22px;font-size:11px;
+    z-index:999;letter-spacing:1px;white-space:nowrap;
+    opacity:0;transition:opacity .3s;pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+
+  /* LEGEND DONE */
+  .legend-done{
+    text-align:center;padding:40px 20px;
+    font-family:'Oswald',sans-serif;font-size:18px;
+    color:#FCD34D;letter-spacing:3px;display:none;
+  }
+
+  .header-center{text-align:center;margin-bottom:24px;padding-top:16px;}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="wrap">
+
+  <div class="header-center">
+    <div class="badge">⚔ EXAM WAR PLAN · BA LLB (HONS) · HILSR ⚔</div>
+    <div class="title">GRIND<br>PROTOCOL</div>
+    <div class="subtitle">JAMIA HAMDARD · SCHOOL OF LAW · MAY 2026</div>
+  </div>
+
+  <div class="quote-box" id="quoteBox">"I AM THE BEST. This paper doesn't stand a chance."</div>
+
+  <div class="rank-card" id="rankCard">
+    <div class="rank-icon" id="rankIcon">😴</div>
+    <div class="rank-info">
+      <div class="rank-label">CURRENT RANK</div>
+      <div class="rank-name" id="rankName">CIVILIAN</div>
+      <div class="rank-stat" id="rankStat">0 / 0 topics locked in</div>
+    </div>
+    <div class="rank-pct">
+      <div class="rank-pct-num" id="rankPct">0%</div>
+      <div class="rank-pct-lbl">READINESS</div>
+    </div>
+  </div>
+
+  <div class="prog-wrap">
+    <div class="prog-labels">
+      <span>▶ OVERALL WAR PROGRESS</span>
+      <span id="progLabel">0/0 DONE</span>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="countdown" id="countdown">
+    <div>
+      <div class="cd-label">⚡ NEXT BATTLE</div>
+      <div class="cd-name" id="cdName">—</div>
+      <div class="cd-date" id="cdDate">—</div>
+    </div>
+    <div class="cd-nums">
+      <div class="cd-block"><div class="cd-num" id="cdDays">—</div><div class="cd-unit">DAYS</div></div>
+      <div class="cd-block"><div class="cd-num" id="cdHrs">—</div><div class="cd-unit">HRS</div></div>
+      <div class="cd-block"><div class="cd-num" id="cdMin">—</div><div class="cd-unit">MIN</div></div>
+    </div>
+  </div>
+
+  <div class="sec-title">▶ MISSION TARGETS · TAP TO EXPAND</div>
+  <div id="examCards"></div>
+  <div class="legend-done" id="legendDone">👑 FULL READINESS ACHIEVED 👑<br><span style="font-size:12px;color:#64748B;">You did the work. Now go get that 95+.</span></div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const EXAMS = [
+  {id:"ballb201",code:"BALLB-201",name:"English Legal Skills & Legal Language II",date:"2026-05-05T14:00:00",emoji:"⚖️",tagline:"Argue like you're before the Supreme Court.",color:"#F59E0B",units:[
+    {id:"u1",name:"Unit I: Legal Language Foundations",topics:["Basics of Legal English","Legal Terminology & Jargon","Drafting Legal Sentences","Clarity & Precision in Law"]},
+    {id:"u2",name:"Unit II: Legal Writing",topics:["Legal Memorandum Writing","Brief Writing","Petition Drafting","Agreement Drafting"]},
+    {id:"u3",name:"Unit III: Reading & Analysis",topics:["Reading Case Laws","Interpreting Statutes","Legal Research Methods","Case Briefing Technique"]},
+    {id:"u4",name:"Unit IV: Oral Skills",topics:["Court Room Language","Argumentation Skills","Moot Court Preparation","Cross-Examination Basics"]},
+    {id:"u5",name:"Unit V: Legal Communication",topics:["Professional Correspondence","Client Communication","Ethics in Communication","Legal Notices & Letters"]},
+  ]},
+  {id:"ballb202",code:"BALLB-202",name:"Political Science II",date:"2026-05-08T14:00:00",emoji:"🏛️",tagline:"Machiavelli walked so you could run this paper.",color:"#3B82F6",units:[
+    {id:"u1",name:"Unit I: Indian Constitution – Major Aspects",topics:["Preamble and Its Importance","Fundamental Rights and DPSPs","Union Executive: President and Prime Minister","Judiciary: Supreme Court and High Courts"]},
+    {id:"u2",name:"Unit II: Indian Politics – Major Issues",topics:["Party System in India","Caste in Indian Politics","Secularism and Communalism","Regionalism in India"]},
+    {id:"u3",name:"Unit III: International Politics – Theories",topics:["Liberalism & Realism","Neo-Realism & Constructivism","Critical Theory","Cold War: Origins and Major Events","Post-Cold War Developments"]},
+    {id:"u4",name:"Unit IV: Foreign Policy of India",topics:["Non-alignment to Multi-alignment","India's Relations with Neighbours","India's Relations with Major Powers","India's Relations with Regional Powers"]},
+    {id:"u5",name:"Unit V: Refugees, IDPs and Migrants",topics:["Concept of Refugee and Migration","Rights of Refugees","IDPs: Issues and Challenges","Refugee Protection in India"]},
+  ]},
+  {id:"ballb203",code:"BALLB-203",name:"Economics II",date:"2026-05-11T14:00:00",emoji:"📈",tagline:"Curves, graphs & no chill. Channel your inner Adam Smith.",color:"#10B981",units:[
+    {id:"u1",name:"Unit I: Introduction to Indian Economy",topics:["Basic Characteristics of Indian Economy","Challenges of Indian Economy","Constitutional Vision of Indian Economy","Major Economic Institutions of India"]},
+    {id:"u2",name:"Unit II: Agriculture & Economy",topics:["Features of Indian Agriculture","Land Reforms","NABARD Act 1981","Regional Rural Bank Act 1975","Cooperative Societies Act 1912","National Food Security Act 2013","Agricultural Subsidies"]},
+    {id:"u3",name:"Unit III: Industrial Policy & Investment",topics:["Industrial Policies (pre-1986, 1991)","Disinvestment and Recent Trends","FDI: Concept & Advantages/Disadvantages","FDI Legal Framework"]},
+    {id:"u4",name:"Unit IV: Financial Market & Banking",topics:["Indian Capital Market","Role of SEBI","Indian Banking System","Role of RBI","RBI Act 1934","Monetary Policy Framework"]},
+    {id:"u5",name:"Unit V: Public Finance & Taxation",topics:["Constitutional & Legal Provisions","Government Budgeting","Taxation in India","MGNREGA 2005","Unorganised Social Welfare Act 2008"]},
+  ]},
+  {id:"ballb204",code:"BALLB-204",name:"History II",date:"2026-05-14T14:00:00",emoji:"📜",tagline:"Those who don't study history are cooked. Literally.",color:"#EF4444",units:[
+    {id:"u1",name:"Unit I: Eighteenth Century",topics:["Decline of Mughal Empire","Society in 18th Century","Polity in 18th Century","Economy in 18th Century"]},
+    {id:"u2",name:"Unit II: East India Company Era",topics:["Foundation & Growth of EIC","Charters (1600, 1661)","Settlements: Surat, Madras, Bombay","Mayor's Court (1726) & Supreme Court (1774)","Regulating Act 1773","Act of Settlement 1781","Judicial Plans: Hastings, Cornwallis, Bentinck"]},
+    {id:"u3",name:"Unit III: Constitutional Developments",topics:["Indian Councils Act 1861","Indian Councils Act 1892","Government of India Act 1909","Government of India Act 1919","Government of India Act 1935"]},
+    {id:"u4",name:"Unit IV: Revolts & National Movement",topics:["Revolt of 1857","Civil & Peasant Revolts","National Movement","Partition of India"]},
+    {id:"u5",name:"Unit V: Contemporary Issues",topics:["Nation and Nationalism","Nation as Mother (Concept)","Justice & Gender","Caste and Law"]},
+  ]},
+  {id:"ballb205",code:"BALLB-205",name:"Law of Contract II (Special Contracts)",date:"2026-05-19T14:00:00",emoji:"📋",tagline:"Offer. Acceptance. Domination. That's the vibe.",color:"#8B5CF6",units:[
+    {id:"u1",name:"Unit I: Contract of Indemnity & Guarantee",topics:["Meaning of Indemnity","Rights of Indemnity Holder","Contract of Guarantee: Essentials","Kinds of Guarantee","Rights & Duties of Surety","Discharge of Surety"]},
+    {id:"u2",name:"Unit II: Contract of Bailment",topics:["Definition & Essentials of Bailment","Kinds of Bailment","Duties of Bailor & Bailee","Bailee's Lien","Finder of Goods"]},
+    {id:"u3",name:"Unit III: Contract of Pledge",topics:["Definition & Essentials of Pledge","Rights of Pawnor & Pawnee","Pledge by Non-Owners","Distinction: Bailment vs Pledge"]},
+    {id:"u4",name:"Unit IV: Contract of Agency",topics:["Creation of Agency","Kinds of Agents","Rights & Duties of Agent","Principal's Liability","Termination of Agency"]},
+    {id:"u5",name:"Unit V: Sale of Goods Act",topics:["Contract of Sale vs Agreement to Sell","Conditions & Warranties","Transfer of Property","Rights of Unpaid Seller","Auction Sales"]},
+  ]},
+  {id:"ballb206",code:"BALLB-206",name:"Law of Torts & M.V. Act",date:"2026-05-22T14:00:00",emoji:"🔨",tagline:"Last boss. Negligence is their problem, not yours.",color:"#F97316",units:[
+    {id:"u1",name:"Unit I: Introduction to Law of Torts",topics:["Definition & Nature of Torts","Essentials of Tort","Tort vs Crime vs Contract","Damnum Sine Injuria vs Injuria Sine Damno"]},
+    {id:"u2",name:"Unit II: General Defences",topics:["Volenti Non Fit Injuria","Plaintiff's Default","Act of God (Vis Major)","Necessity & Private Defence","Statutory Authority"]},
+    {id:"u3",name:"Unit III: Specific Torts",topics:["Negligence: Elements & Case Laws","Nuisance: Public & Private","Defamation: Libel & Slander","Trespass to Person & Property","Strict & Absolute Liability"]},
+    {id:"u4",name:"Unit IV: Vicarious Liability & Remedies",topics:["Vicarious Liability Principles","Employer-Employee Liability","Remedies in Tort","Damages: Types & Assessment"]},
+    {id:"u5",name:"Unit V: Motor Vehicles Act 1988",topics:["Overview of MV Act 1988","Claims Tribunal: Jurisdiction","No-Fault Liability","Insurance Provisions","Hit and Run Cases"]},
+  ]},
+];
+
+const RANKS=[
+  {min:0,label:"CIVILIAN",color:"#6B7280",icon:"😴"},
+  {min:10,label:"RECRUIT",color:"#60A5FA",icon:"🪖"},
+  {min:25,label:"SOLDIER",color:"#34D399",icon:"⚔️"},
+  {min:45,label:"WARRIOR",color:"#FBBF24",icon:"🔥"},
+  {min:65,label:"ELITE",color:"#F87171",icon:"💥"},
+  {min:80,label:"COMMANDER",color:"#A78BFA",icon:"🦅"},
+  {min:95,label:"LEGEND",color:"#FCD34D",icon:"👑"},
+];
+
+const QUOTES=[
+  "I AM THE BEST. This paper doesn't stand a chance.",
+  "95% is the MINIMUM. Legends don't settle.",
+  "Every topic you finish is a bullet loaded. FIRE.",
+  "Pain is temporary. A bad CGPA is forever.",
+  "You didn't come this far to only come this far.",
+  "The court doesn't care about your mood. Study anyway.",
+  "Other students are sleeping. YOU are becoming unstoppable.",
+  "Each checkbox = one step closer to DOMINATION.",
+  "HILSR's top student? That's YOU. Prove it.",
+  "Grind in silence. Let the marksheet make noise.",
+  "I don't stop when I'm tired. I stop when I'm DONE.",
+  "The exam is a formality. You already know this.",
+  "95+ is not a dream. It's a SCHEDULE.",
+  "Your future self is watching. Don't disappoint them.",
+  "No days off. No excuses. Just results.",
+];
+
+// State
+let completed = {};
+let expanded = null;
+
+// Load from localStorage
+try { completed = JSON.parse(localStorage.getItem("hammadProgress") || "{}"); } catch(_){}
+
+function save(){ try{ localStorage.setItem("hammadProgress", JSON.stringify(completed)); }catch(_){} }
+
+function getRank(pct){
+  let r = RANKS[0];
+  for(const x of RANKS){ if(pct >= x.min) r=x; }
+  return r;
+}
+
+function calcStats(){
+  let total=0, done=0;
+  for(const e of EXAMS){
+    for(const u of e.units){
+      for(let ti=0;ti<u.topics.length;ti++){
+        total++;
+        if(completed[`${e.id}-${u.id}-${ti}`]) done++;
+      }
+    }
+  }
+  return {total, done, pct: total>0 ? Math.round(done/total*100) : 0};
+}
+
+function updateGlobal(){
+  const {total,done,pct} = calcStats();
+  const rank = getRank(pct);
+  document.documentElement.style.setProperty("--rank-color", rank.color);
+  document.getElementById("rankIcon").textContent = rank.icon;
+  document.getElementById("rankName").textContent = rank.label;
+  document.getElementById("rankName").style.color = rank.color;
+  document.getElementById("rankStat").textContent = `${done} / ${total} topics locked in`;
+  document.getElementById("rankPct").textContent = `${pct}%`;
+  document.getElementById("rankPct").style.color = rank.color;
+  document.getElementById("rankCard").style.borderColor = rank.color+"88";
+  document.getElementById("progFill").style.width = pct+"%";
+  document.getElementById("progLabel").textContent = `${done}/${total} DONE`;
+  document.getElementById("legendDone").style.display = pct===100 ? "block" : "none";
+}
+
+function updateExamCard(exam){
+  let total=0,done=0;
+  for(const u of exam.units){
+    for(let ti=0;ti<u.topics.length;ti++){
+      total++;
+      if(completed[`${exam.id}-${u.id}-${ti}`]) done++;
+    }
+  }
+  const pct = total>0 ? Math.round(done/total*100) : 0;
+  const card = document.getElementById("card-"+exam.id);
+  if(!card) return;
+  card.querySelector(".exam-pct").textContent = pct+"%";
+  card.querySelector(".exam-fill").style.width = pct+"%";
+
+  // update individual checkboxes
+  for(const u of exam.units){
+    for(let ti=0;ti<u.topics.length;ti++){
+      const key=`${exam.id}-${u.id}-${ti}`;
+      const cb=card.querySelector(`[data-key="${key}"] .cb`);
+      const txt=card.querySelector(`[data-key="${key}"] .topic-text`);
+      if(!cb||!txt) continue;
+      if(completed[key]){
+        cb.classList.add("done"); cb.textContent="✓";
+        cb.style.background=exam.color; cb.style.borderColor=exam.color;
+        txt.classList.add("done");
+      } else {
+        cb.classList.remove("done"); cb.textContent="";
+        cb.style.background="transparent"; cb.style.borderColor="";
+        txt.classList.remove("done");
+      }
+    }
+  }
+}
+
+function showToast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2500);
+}
+
+function buildCards(){
+  const container = document.getElementById("examCards");
+  const now = new Date();
+  container.innerHTML="";
+  for(const exam of EXAMS){
+    const examDate = new Date(exam.date);
+    const isPast = examDate < now;
+    const daysLeft = Math.ceil((examDate-now)/(1000*60*60*24));
+    let total=0,done=0;
+    for(const u of exam.units) for(let ti=0;ti<u.topics.length;ti++){ total++; if(completed[`${exam.id}-${u.id}-${ti}`]) done++; }
+    const pct = total>0?Math.round(done/total*100):0;
+
+    const card = document.createElement("div");
+    card.className="exam-card"+(expanded===exam.id?" open":"");
+    card.id="card-"+exam.id;
+    card.style.setProperty("--exam-color", exam.color);
+
+    let unitsHtml="";
+    for(const u of exam.units){
+      let unitDone=0;
+      for(let ti=0;ti<u.topics.length;ti++) if(completed[`${exam.id}-${u.id}-${ti}`]) unitDone++;
+      let topicsHtml="";
+      for(let ti=0;ti<u.topics.length;ti++){
+        const key=`${exam.id}-${u.id}-${ti}`;
+        const isDone=!!completed[key];
+        topicsHtml+=`<div class="topic-row" data-key="${key}" onclick="toggle('${key}','${exam.id}')">
+          <div class="cb${isDone?" done":""}" style="${isDone?`background:${exam.color};border-color:${exam.color}`:""}">${isDone?"✓":""}</div>
+          <div class="topic-text${isDone?" done":""}">${u.topics[ti]}</div>
+        </div>`;
+      }
+      unitsHtml+=`<div class="unit-block">
+        <div class="unit-name">${u.name} · ${unitDone}/${u.topics.length}</div>
+        ${topicsHtml}
+      </div>`;
+    }
+
+    card.innerHTML=`
+      <div class="exam-header" onclick="toggleCard('${exam.id}')">
+        <div class="exam-emoji">${exam.emoji}</div>
+        <div class="exam-meta">
+          <div class="exam-code">${exam.code}</div>
+          <div class="exam-name">${exam.name}</div>
+          <div class="exam-tagline">${exam.tagline}</div>
+        </div>
+        <div class="exam-right">
+          <div class="exam-pct" style="color:${pct===100?'#10B981':exam.color}">${pct}%</div>
+          <div class="exam-daysleft">${isPast?"✅ DONE":daysLeft+"d left"}</div>
+          <div class="exam-arrow">${expanded===exam.id?"▲":"▼"}</div>
+        </div>
+      </div>
+      <div class="exam-bar"><div class="exam-fill" style="width:${pct}%;background:${exam.color};box-shadow:0 0 8px ${exam.color}"></div></div>
+      <div class="units-wrap">${unitsHtml}</div>
+    `;
+    container.appendChild(card);
+  }
+}
+
+window.toggleCard = function(id){
+  expanded = expanded===id ? null : id;
+  buildCards();
+};
+
+window.toggle = function(key, examId){
+  completed[key] = !completed[key];
+  save();
+  const exam = EXAMS.find(e=>e.id===examId);
+  if(completed[key]) showToast("✅ Topic locked in! Keep going, LEGEND.");
+  updateExamCard(exam);
+  updateGlobal();
+  // update unit done counts
+  const card = document.getElementById("card-"+examId);
+  if(card){
+    for(const u of exam.units){
+      let ud=0;
+      for(let ti=0;ti<u.topics.length;ti++) if(completed[`${examId}-${u.id}-${ti}`]) ud++;
+      const unitNameEls = card.querySelectorAll(".unit-name");
+      for(const el of unitNameEls){
+        if(el.textContent.startsWith(u.name)){
+          el.textContent=`${u.name} · ${ud}/${u.topics.length}`;
+        }
+      }
+    }
+  }
+};
+
+function updateCountdown(){
+  const now=new Date();
+  const next=EXAMS.find(e=>new Date(e.date)>now);
+  if(!next){ document.getElementById("countdown").style.display="none"; return; }
+  const diff=new Date(next.date)-now;
+  const days=Math.floor(diff/(1000*60*60*24));
+  const hrs=Math.floor((diff%(1000*60*60*24))/(1000*60*60));
+  const mins=Math.floor((diff%(1000*60*60))/(1000*60));
+  document.getElementById("cdName").textContent=next.name;
+  const d=new Date(next.date);
+  document.getElementById("cdDate").textContent=d.toLocaleDateString("en-IN",{day:"numeric",month:"short"})+" · 2:00 PM";
+  document.getElementById("cdDays").textContent=days;
+  document.getElementById("cdHrs").textContent=hrs;
+  document.getElementById("cdMin").textContent=mins;
+}
+
+// Quote rotation
+let qi=0;
+function rotateQuote(){
+  const box=document.getElementById("quoteBox");
+  box.style.opacity=0;
+  setTimeout(()=>{
+    qi=(qi+1)%QUOTES.length;
+    box.textContent=`"${QUOTES[qi]}"`;
+    box.style.opacity=1;
+  },400);
+}
+setInterval(rotateQuote,6000);
+
+// Init
+buildCards();
+updateGlobal();
+updateCountdown();
+setInterval(updateCountdown,60000);
+</script>
+</body>
+</html>
